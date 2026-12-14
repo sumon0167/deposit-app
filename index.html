@@ -91,6 +91,15 @@
     let sheetRows = [];
     let editingRowNum = null;
 
+    function toNum(val) {
+      const n = parseFloat((val || "").toString().replace(/,/g, "").replace(/%/g, "").trim());
+      return isNaN(n) ? 0 : n;
+    }
+
+    function fmtNum(n) {
+      return Number(n || 0).toLocaleString("en-US");
+    }
+
     async function init() {
       try {
         const res = await fetch(`${SCRIPT_URL}?action=getSheets&_t=${Date.now()}`, { cache: "no-store" });
@@ -151,6 +160,25 @@
 
       container.innerHTML = "";
       list.forEach(item => {
+        const pbVal = toNum(item.pb);
+        const depVal = toNum(item.deposit);
+
+        const apbShow = (item.apb && item.apb !== "-" && item.apb !== "0")
+          ? item.apb
+          : fmtNum(pbVal + depVal);
+
+        const adpShow = (item.adp && item.adp !== "-" && item.adp !== "0")
+          ? item.adp
+          : fmtNum(depVal);
+
+        const ratioShow = (item.ratio && item.ratio !== "0%" && item.ratio !== "-")
+          ? item.ratio
+          : ((pbVal + depVal) > 0 ? Math.round((depVal / (pbVal + depVal)) * 100) + "%" : "0%");
+
+        const balShow = (item.balance && item.balance !== "-" && item.balance !== "0")
+          ? item.balance
+          : fmtNum(pbVal);
+
         const card = document.createElement("div");
         card.className = "card";
         card.innerHTML = `
@@ -162,10 +190,10 @@
               <span class="lbl">Deposit:</span> ${item.deposit || "0"}
             </div>
             <div class="col-group calc-col">
-              <span class="lbl">APB:</span> ${item.apb || "0"}<br>
-              <span class="lbl">ADP:</span> ${item.adp || "0"}<br>
-              <span class="lbl">%:</span> ${item.ratio || "0%"}<br>
-              <span class="lbl">Hand Balance:</span> ${item.balance || "0"}
+              <span class="lbl">APB:</span> ${apbShow}<br>
+              <span class="lbl">ADP:</span> ${adpShow}<br>
+              <span class="lbl">%:</span> ${ratioShow}<br>
+              <span class="lbl">Hand Balance:</span> ${balShow}
             </div>
           </div>
           <button class="edit-btn" onclick='openEditModal(${JSON.stringify(item).replace(/'/g, "&#39;")})'>Edit</button>
