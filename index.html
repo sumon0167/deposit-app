@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deposit Sheet 2026</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; background: #f2f5f8; color: #222; }
+    .top-bar { background: #0d8a4f; color: #fff; padding: 12px 15px; font-size: 16px; font-weight: bold; position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center; }
+    .date-tabs { display: flex; overflow-x: auto; background: #fff; padding: 8px 10px; gap: 8px; border-bottom: 1px solid #ddd; position: sticky; top: 44px; z-index: 99; }
+    .date-btn { padding: 7px 14px; border: 1px solid #0d8a4f; background: #fff; color: #0d8a4f; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .date-btn.active { background: #0d8a4f; color: #fff; }
+    .search-wrap { padding: 10px 12px 4px; }
+    .search-wrap input { width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; background: #fff; }
+    .card { background: #fff; margin: 8px 12px; padding: 12px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .outlet-name { font-size: 15px; font-weight: 700; color: #111; }
+    .info-lines { font-size: 13px; color: #444; margin-top: 5px; line-height: 1.55; }
+    .info-lines span.lbl { color: #666; font-weight: 600; }
+    .edit-btn { background: #1a73e8; color: #fff; border: none; padding: 8px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; flex-shrink: 0; }
+    .loading { text-align: center; padding: 25px; color: #555; font-size: 14px; }
+
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 200; justify-content: center; align-items: center; padding: 15px; }
+    .modal-box { background: #fff; width: 100%; max-width: 380px; border-radius: 12px; padding: 18px; }
+    .modal-title { margin: 0 0 12px; font-size: 16px; font-weight: 700; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: #444; margin-bottom: 4px; }
+    .field input { width: 100%; padding: 8px 10px; border: 1px solid #bbb; border-radius: 6px; font-size: 14px; }
+    .modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .btn-cancel { padding: 8px 14px; border: 1px solid #ccc; background: #f5f5f5; border-radius: 6px; cursor: pointer; }
+    .btn-save { padding: 8px 16px; border: none; background: #0d8a4f; color: #fff; font-weight: 600; border-radius: 6px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <span>Deposit Sheet 2026</span>
+    <span id="sheetCount" style="font-size:12px; font-weight:normal;"></span>
+  </div>
+
+  <div class="date-tabs" id="dateTabs">
+    <span class="loading" style="padding:4px;">তারিখ লোড হচ্ছে...</span>
+  </div>
+
+  <div class="search-wrap">
+    <input type="text" id="searchBox" placeholder="আউটলেটের নাম দিয়ে খুঁজুন..." oninput="renderFiltered()">
+  </div>
+
+  <div id="outletList">
+    <div class="loading">ডেটা লোড হচ্ছে...</div>
+  </div>
+
+  <div class="modal-bg" id="editModal">
+    <div class="modal-box">
+      <div class="modal-title" id="modalOutletTitle">Edit</div>
+      <div class="field"><label>PB (Physical Balance)</label><input type="number" step="any" id="f_pb"></div>
+      <div class="field"><label>MR-Bank</label><input type="number" step="any" id="f_mrBank"></div>
+      <div class="field"><label>MR-HO</label><input type="number" step="any" id="f_mrHo"></div>
+      <div class="field"><label>Remarks</label><input type="text" id="f_remarks"></div>
+      <div class="modal-btns">
+        <button class="btn-cancel" onclick="closeModal()">বাতিল</button>
+        <button class="btn-save" id="saveBtn" onclick="saveRow()">সেভ করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwc4kQruvJlPIEsfdYzMCdt_Joe0wT8l51y3OFifVqo2WexWqojYGOFp4uMD1ICRfQyVQ/exec";
+    let activeSheet = "";
+    let sheetRows = [];
+    let editingRowNum = null;
+
+    async function init() {
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=getSheets&_t=${Date.now()}`);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const sheets = await res.json();
+        const tabsEl = document.getElementById("dateTabs");
+        tabsEl.innerHTML = "";
+
+        if (!Array.isArray(sheets) || !sheets.length) {
+          tabsEl.innerHTML = "<span>কোনো ট্যাব পাওয়া যায়নি</span>";
+          document.getElementById("outletList").innerHTML = "";
+          return;
+        }
+
+        sheets.forEach((name, index) => {
+          const btn = document.createElement("button");
+          btn.className = "date-btn" + (index === sheets.length - 1 ? " active" : "");
+          btn.textContent = name;
+          btn.onclick = () => loadSheetData(name, btn);
+          tabsEl.appendChild(btn);
+        });
+
+        loadSheetData(sheets[sheets.length - 1], tabsEl.lastChild);
+      } catch (err) {
+        document.getElementById("dateTabs").innerHTML = `<span style='color:red;'>ডেটা লোড করতে সমস্যা হচ্ছে: ${err.message}</span>`;
+        document.getElementById("outletList").innerHTML = `<div class="loading">Apps Script Deploy-এ 'Anyone' অ্যাক্সেস আছে কি না চেক করুন।</div>`;
+      }
+    }
+
+    async function loadSheetData(sheetName, btnEl) {
+      activeSheet = sheetName;
+      document.querySelectorAll(".date-btn").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+
+      document.getElementById("outletList").innerHTML = `<div class="loading">${sheetName} এর ডেটা লোড হচ্ছে...</div>`;
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=getData&sheet=${encodeURIComponent(sheetName)}&_t=${Date.now()}`);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        sheetRows = await res.json();
+        document.getElementById("sheetCount").textContent = `${sheetRows.length}টি আউটলেট`;
+        renderFiltered();
+      } catch (err) {
+        document.getElementById("outletList").innerHTML = `<div class="loading" style="color:red;">${sheetName} লোড করা যায়নি: ${err.message}</div>`;
+      }
+    }
+
+    function renderFiltered() {
+      const q = document.getElementById("searchBox").value.trim().toLowerCase();
+      const list = sheetRows.filter(item =>
+        item.outlet && item.outlet.toLowerCase().includes(q)
+      );
+
+      const container = document.getElementById("outletList");
+      if (!list.length) {
+        container.innerHTML = `<div class="loading">কোনো আউটলেট পাওয়া যায়নি</div>`;
+        return;
+      }
+
+      container.innerHTML = "";
+      list.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div>
+            <div class="outlet-name">${item.outlet}</div>
+            <div class="info-lines">
+              <span class="lbl">IC Name:</span> ${item.icName || "-"}<br>
+              <span class="lbl">PB:</span> ${item.pb || "0"}<br>
+              <span class="lbl">Deposit:</span> ${item.deposit || "0"}
+            </div>
+          </div>
+          <button class="edit-btn" onclick='openEditModal(${JSON.stringify(item).replace(/'/g, "&#39;")})'>Edit</button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function cleanNum(val) {
+      return (val || "").toString().replace(/,/g, "").trim();
+    }
+
+    function openEditModal(item) {
+      editingRowNum = item.row;
+      document.getElementById("modalOutletTitle").textContent = `${item.outlet} (${activeSheet})`;
+      document.getElementById("f_pb").value = cleanNum(item.pb);
+      document.getElementById("f_mrBank").value = cleanNum(item.mrBank);
+      document.getElementById("f_mrHo").value = cleanNum(item.mrHo);
+      document.getElementById("f_remarks").value = item.remarks || "";
+      document.getElementById("editModal").style.display = "flex";
+    }
+
+    function closeModal() {
+      document.getElementById("editModal").style.display = "none";
+    }
+
+    async function saveRow() {
+      const btn = document.getElementById("saveBtn");
+      btn.disabled = true;
+      btn.textContent = "সেভ হচ্ছে...";
+
+      const payload = {
+        sheet: activeSheet,
+        row: editingRowNum,
+        pb: document.getElementById("f_pb").value,
+        mrBank: document.getElementById("f_mrBank").value,
+        mrHo: document.getElementById("f_mrHo").value,
+        remarks: document.getElementById("f_remarks").value
+      };
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+      } catch (err) {
+      } finally {
+        clearTimeout(timer);
+        btn.disabled = false;
+        btn.textContent = "সেভ করুন";
+        closeModal();
+        setTimeout(() => loadSheetData(activeSheet), 1000);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
