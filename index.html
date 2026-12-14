@@ -6,7 +6,7 @@
   <title>Deposit Sheet 2026</title>
   <style>
     * { box-sizing: border-box; }
-    body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; background: #f2f5f8; color: #222; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding-bottom: 26px; background: #f2f5f8; color: #222; }
     .top-bar { background: #0d8a4f; color: #fff; padding: 12px 15px; font-size: 16px; font-weight: bold; position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center; }
     .date-tabs { display: flex; overflow-x: auto; background: #fff; padding: 8px 10px; gap: 8px; border-bottom: 1px solid #ddd; position: sticky; top: 44px; z-index: 99; }
     .date-btn { padding: 7px 14px; border: 1px solid #0d8a4f; background: #fff; color: #0d8a4f; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
@@ -14,6 +14,9 @@
     .search-wrap { padding: 10px 12px 4px; }
     .search-wrap input { width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; background: #fff; }
     .card { background: #fff; margin: 8px 12px; padding: 12px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .card-left { flex: 1; min-width: 0; }
+    .card-right-col { font-size: 12.5px; color: #333; line-height: 1.55; text-align: left; min-width: 115px; border-left: 1px solid #eef1f4; padding-left: 10px; }
+    .card-right-col span.lbl { color: #666; font-weight: 600; }
     .outlet-name { font-size: 15px; font-weight: 700; color: #111; }
     .info-lines { font-size: 13px; color: #444; margin-top: 5px; line-height: 1.55; }
     .info-lines span.lbl { color: #666; font-weight: 600; }
@@ -29,6 +32,18 @@
     .modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
     .btn-cancel { padding: 8px 14px; border: 1px solid #ccc; background: #f5f5f5; border-radius: 6px; cursor: pointer; }
     .btn-save { padding: 8px 16px; border: none; background: #0d8a4f; color: #fff; font-weight: 600; border-radius: 6px; cursor: pointer; }
+
+    .corner-credit {
+      position: fixed;
+      right: 8px;
+      bottom: 5px;
+      font-size: 9.5px;
+      color: #88929b;
+      opacity: 0.75;
+      pointer-events: none;
+      z-index: 90;
+      letter-spacing: 0.2px;
+    }
   </style>
 </head>
 <body>
@@ -49,6 +64,8 @@
   <div id="outletList">
     <div class="loading">ডেটা লোড হচ্ছে...</div>
   </div>
+
+  <div class="corner-credit">created by: DS-IC-SUMON</div>
 
   <div class="modal-bg" id="editModal">
     <div class="modal-box">
@@ -133,13 +150,19 @@
         const card = document.createElement("div");
         card.className = "card";
         card.innerHTML = `
-          <div>
+          <div class="card-left">
             <div class="outlet-name">${item.outlet}</div>
             <div class="info-lines">
               <span class="lbl">IC Name:</span> ${item.icName || "-"}<br>
               <span class="lbl">PB:</span> ${item.pb || "0"}<br>
               <span class="lbl">Deposit:</span> ${item.deposit || "0"}
             </div>
+          </div>
+          <div class="card-right-col">
+            <span class="lbl">APB:</span> ${item.apb || "-"}<br>
+            <span class="lbl">ADP:</span> ${item.adp || "-"}<br>
+            <span class="lbl">%:</span> ${item.ratio || "0%"}<br>
+            <span class="lbl">Balance:</span> ${item.balance || "-"}
           </div>
           <button class="edit-btn" onclick='openEditModal(${JSON.stringify(item).replace(/'/g, "&#39;")})'>Edit</button>
         `;
