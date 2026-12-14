@@ -3,10 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>Deposit Sheet 2026</title>
   <style>
     * { box-sizing: border-box; }
-    body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding-bottom: 26px; background: #f2f5f8; color: #222; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding-bottom: 28px; background: #f2f5f8; color: #222; }
     .top-bar { background: #0d8a4f; color: #fff; padding: 12px 15px; font-size: 16px; font-weight: bold; position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center; }
     .date-tabs { display: flex; overflow-x: auto; background: #fff; padding: 8px 10px; gap: 8px; border-bottom: 1px solid #ddd; position: sticky; top: 44px; z-index: 99; }
     .date-btn { padding: 7px 14px; border: 1px solid #0d8a4f; background: #fff; color: #0d8a4f; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
@@ -89,7 +92,7 @@
 
     async function init() {
       try {
-        const res = await fetch(`${SCRIPT_URL}?action=getSheets&_t=${Date.now()}`);
+        const res = await fetch(`${SCRIPT_URL}?action=getSheets&_t=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const sheets = await res.json();
         const tabsEl = document.getElementById("dateTabs");
@@ -123,7 +126,7 @@
 
       document.getElementById("outletList").innerHTML = `<div class="loading">${sheetName} এর ডেটা লোড হচ্ছে...</div>`;
       try {
-        const res = await fetch(`${SCRIPT_URL}?action=getData&sheet=${encodeURIComponent(sheetName)}&_t=${Date.now()}`);
+        const res = await fetch(`${SCRIPT_URL}?action=getData&sheet=${encodeURIComponent(sheetName)}&_t=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) throw new Error("HTTP " + res.status);
         sheetRows = await res.json();
         document.getElementById("sheetCount").textContent = `${sheetRows.length}টি আউটলেট`;
